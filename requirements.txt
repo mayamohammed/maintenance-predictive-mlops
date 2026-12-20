@@ -1,0 +1,32 @@
+# Maintenance prédictive MLOps — dépendances
+# Python recommandé : 3.11 ou 3.12
+# Installation : python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+
+# --- Données & ML (semaines 1 à 3) ---
+pandas>=2.0
+numpy>=1.26
+scikit-learn>=1.4
+xgboost>=2.0
+imbalanced-learn>=0.12   # optionnel : à utiliser DANS le pipeline, jamais avant le split
+joblib>=1.3
+
+# --- Exploration (semaine 1) ---
+matplotlib>=3.8
+seaborn>=0.13
+jupyter>=1.0
+ipykernel>=6.29
+
+# --- Tracking & Model Registry (semaine 4) ---
+mlflow>=2.10
+
+# --- API (semaine 5) ---
+fastapi>=0.110
+uvicorn[standard]>=0.27
+pydantic>=2.5
+
+# --- Monitoring / drift (semaine 6) ---
+evidently>=0.4
+
+# --- Tests & CI (semaines 2, 5, 6) ---
+pytest>=8.0
+httpx>=0.26              # requis par le TestClient de FastAPI
