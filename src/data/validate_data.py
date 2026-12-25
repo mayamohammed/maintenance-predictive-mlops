@@ -1,26 +1,38 @@
 import pandas as pd
 
 
-REQUIRED_COLUMNS = (
+REQUIRED_COLUMNS = {
+    "Type",
     "Air temperature [K]",
     "Process temperature [K]",
     "Rotational speed [rpm]",
     "Torque [Nm]",
     "Tool wear [min]",
     "Machine failure",
-)
+}
 
 
-def validate_data(df: pd.DataFrame) -> None:
-    if df is None or df.empty:
-        raise ValueError("Le DataFrame est vide.")
+def validate_data(data: pd.DataFrame) -> None:
+    if data is None:
+        raise ValueError("Dataset must contain at least one row.")
 
-    missing_columns = [column for column in REQUIRED_COLUMNS if column not in df.columns]
+    missing_columns = REQUIRED_COLUMNS.difference(data.columns)
     if missing_columns:
-        raise ValueError(f"Colonnes manquantes : {', '.join(missing_columns)}.")
+        raise ValueError(
+            f"Dataset is missing required columns: {', '.join(sorted(missing_columns))}"
+        )
 
-    if df[list(REQUIRED_COLUMNS)].isnull().values.any():
-        raise ValueError("Le DataFrame contient des valeurs manquantes.")
+    if data.empty:
+        raise ValueError("Dataset must contain at least one row.")
 
-    if not df["Machine failure"].isin([0, 1]).all():
-        raise ValueError("La cible Machine failure doit contenir uniquement 0 ou 1.")
+    missing_values = data[list(REQUIRED_COLUMNS)].columns[
+        data[list(REQUIRED_COLUMNS)].isna().any()
+    ].tolist()
+    if missing_values:
+        raise ValueError(
+            f"Dataset contains missing values in required columns: "
+            f"{', '.join(missing_values)}"
+        )
+
+    if not data["Machine failure"].isin([0, 1]).all():
+        raise ValueError("'Machine failure' must contain only 0 or 1.")
