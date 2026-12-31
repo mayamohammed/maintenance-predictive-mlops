@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main, anouar, maya]
+  pull_request:
+    branches: [main, anouar, maya]
+
+jobs:
+  test:
+    name: Install & Run Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run pytest
+        env:
+          MLFLOW_DISABLE_AGENT_HINT: "1"
+        run: python -m pytest tests/ -v
+
+  docker-build:
+    name: Verify Docker Build
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          tags: ai4i-maintenance-api:ci

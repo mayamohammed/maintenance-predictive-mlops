@@ -76,3 +76,43 @@ Chaque nouvel enregistrement crée v2, v3, … : on ne change l’alias
 Limite : tracking **SQLite local** (`mlflow.db`), pas un serveur MLflow d’entreprise.
 MLflow 3.19 refuse le FileStore `./mlruns` par défaut ; SQLite est dans la
 bibliothèque standard Python, donc **aucune nouvelle dépendance pip**.
+
+## Semaine 5 — Docker et contrat API (Personne B)
+
+| Choix | Valeur | Pourquoi |
+|---|---|---|
+| Image de base | `python:3.12-slim` | Légère et alignée avec le `.venv` (Python 3.12.3) |
+| Dépendance système | `libgomp1` | Requise par XGBoost sur Debian slim |
+| Utilisateur | `appuser` (non-root) | Bonne pratique de sécurité conteneur |
+| Artefacts MLflow | montés par volume (`-v`), exclus par `.dockerignore` | Ne pas figer `mlflow.db` / `mlruns/` dans l’image |
+| Contrat API | `docs/api_usage.md` | Aligner Personne A (`src/api/main.py`) sur `predict.py` |
+
+Limite : `src/api/main.py` (Personne A) est encore vide à ce stade, et le
+démon Docker local refuse l’accès socket à l’utilisateur courant
+(`permission denied` sur `/var/run/docker.sock`) — le build doit être vérifié
+localement avec les droits Docker ou via le job `docker-build` de GitHub Actions.
+
+## Semaine 6 — CI/CD et réentraînement contrôlé (Personne B)
+
+### Critères d’acceptation (`scripts/retrain.py`)
+
+Un candidat réentraîné est **toujours** loggé dans MLflow pour la traçabilité,
+mais l’alias `validated` n’est déplacé **que** si tous les critères passent
+(et sans `--no-promote`) :
+
+| Critère | Seuil | Pourquoi |
+|---|---|---|
+| `MIN_PR_AUC` | `>= 0.50` | Plancher absolu (taux de panne ~3,4 %) |
+| `MIN_RECALL` | `>= 0.70` | Attraper au moins 70 % des vraies pannes |
+| `MAX_PR_AUC_DROP` | `<= 0.02` vs `validated` | Éviter une dégradation silencieuse de la PR-AUC |
+| `MAX_RECALL_DROP` | `<= 0.05` vs `validated` | Protéger la détection des pannes |
+| `MAX_COST_INCREASE_PCT` | `<= +5 %` vs `validated` | Contrôler le coût métier (`10*FN + 1*FP`) |
+
+Ces seuils sont des **hypothèses pédagogiques** à discuter et ajuster avec A.
+Le script réutilise `load_data()` et `validate_data()` de Personne A (fusionnés
+depuis `origin/maya`).
+
+### CI (`.github/workflows/ci.yml`)
+
+- Job `test` : Python 3.12, `pip install -r requirements.txt`, `pytest tests/ -v`.
+- Job `docker-build` : dépend de `test`, vérifie que `Dockerfile` compile (`push: false`).
